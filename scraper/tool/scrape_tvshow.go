@@ -14,7 +14,8 @@ var ScrapeTVShow = cobra.Command{
 
 func init() {
 	f := ScrapeTVShow.Flags()
-	f.StringP("tmdb-api-key", "k", "", "the TMDB API key")
+	f.StringP("tmdb-api-key", "t", "", "the TMDB API key")
+	f.StringP("tmdb-api-key", "o", "", "the OMDB API key")
 }
 
 func run_scrape_tvshow(c *cobra.Command, args []string) {
@@ -22,6 +23,11 @@ func run_scrape_tvshow(c *cobra.Command, args []string) {
 	var p scraper.ScrapeTVShowParams
 	var err error
 	p.TMDB_API_Key, err = f.GetString("tmdb-api-key")
+	if err != nil {
+		log.Fatal(err)
+		return
+	}
+	p.OMDB_API_Key, err = f.GetString("omdb-api-key")
 	if err != nil {
 		log.Fatal(err)
 		return

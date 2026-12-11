@@ -14,7 +14,8 @@ var ScrapeMovie = cobra.Command{
 
 func init() {
 	f := ScrapeMovie.Flags()
-	f.StringP("tmdb-api-key", "k", "", "the TMDB API key")
+	f.StringP("tmdb-api-key", "t", "", "the TMDB API key")
+	f.StringP("omdb-api-key", "o", "", "the OMDB API key")
 }
 
 func run_scrape_movie(c *cobra.Command, args []string) {
@@ -26,6 +27,12 @@ func run_scrape_movie(c *cobra.Command, args []string) {
 		log.Fatal(err)
 		return
 	}
+	sp.OMDB_API_Key, err = f.GetString("omdb-api-key")
+	if err != nil {
+		log.Fatal(err)
+		return
+	}
+
 	sp.MovieName = args[0]
 	if err = scraper.ScrapeMovie(&sp); err != nil {
 		log.Fatal(err)

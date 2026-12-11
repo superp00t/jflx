@@ -38,6 +38,8 @@ type TvshowEpisodeAnswer struct {
 }
 
 type Database interface {
+	// "tmdb", "imdb", "jflx"
+	Name() (name string)
 	AskMovie(q *ShowQuestion) (*MovieAnswer, error)
 	AskTvshow(q *ShowQuestion) (*TvshowAnswer, error)
 	AskTvshowEpisode(q *EpisodeQuestion) (*TvshowEpisodeAnswer, error)

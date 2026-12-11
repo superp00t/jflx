@@ -6,9 +6,10 @@ import (
 )
 
 type Tvshow struct {
-	DoNotOverwrite bool  `json:"do_not_overwrite"`
-	AlwaysRefresh  bool  `json:"always_refresh"`
-	ForceTvshowID  int64 `json:"force_tvshow_ID"`
+	DoNotOverwrite bool   `json:"do_not_overwrite"`
+	AlwaysRefresh  bool   `json:"always_refresh"`
+	ForceTvshowID  int64  `json:"force_tvshow_ID"`
+	ForceTvshowDB  string `json:"force_tvshow_DB,omitempty"`
 }
 
 func ReadTvshow(path string) (m *Tvshow, err error) {

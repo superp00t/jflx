@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/davecgh/go-spew/spew"
 	"github.com/superp00t/jflx/meta"
@@ -12,7 +13,7 @@ import (
 	"github.com/superp00t/jflx/meta/nfo"
 )
 
-func (s *Scraper) scrape_tvshow_season_episode(tvshow_ID int, season int, season_directory string, episode_number_in_season int, episode_filename string, episode_title string) error {
+func (s *Scraper) scrape_tvshow_season_episode(meta_db meta.Database, tvshow_ID int, season int, season_directory string, episode_number_in_season int, episode_filename string, episode_title string) error {
 	var q meta.EpisodeQuestion
 	q.Episode = episode_number_in_season
 	q.Season = season
@@ -29,7 +30,7 @@ func (s *Scraper) scrape_tvshow_season_episode(tvshow_ID int, season int, season
 		return nil
 	}
 
-	episode, err := s.meta_db.AskTvshowEpisode(&q)
+	episode, err := meta_db.AskTvshowEpisode(&q)
 	if err != nil {
 		fmt.Println(err)
 		return nil
@@ -68,7 +69,7 @@ func (s *Scraper) scrape_tvshow_season_episode(tvshow_ID int, season int, season
 	return nil
 }
 
-func (s *Scraper) scrape_tvshow_season_directory(tvshow_ID int, season int, path string) error {
+func (s *Scraper) scrape_tvshow_season_directory(meta_db meta.Database, tvshow_ID int, season int, path string) error {
 	season_list, err := os.ReadDir(path)
 	if err != nil {
 		return err
@@ -86,7 +87,7 @@ func (s *Scraper) scrape_tvshow_season_directory(tvshow_ID int, season int, path
 				}
 
 				episode_title := matches[3]
-				if err := s.scrape_tvshow_season_episode(tvshow_ID, season, path, int(episode_number), item.Name(), episode_title); err != nil {
+				if err := s.scrape_tvshow_season_episode(meta_db, tvshow_ID, season, path, int(episode_number), item.Name(), episode_title); err != nil {
 					return err
 				}
 			}
@@ -128,6 +129,7 @@ func (s *Scraper) scrape_tvshow_directory(path string, name string) error {
 		}
 	}
 
+	var db_name string
 	q := &meta.ShowQuestion{
 		Name: matches[1],
 		Year: int(i),
@@ -145,9 +147,17 @@ func (s *Scraper) scrape_tvshow_directory(path string, name string) error {
 		if tvshow_meta.ForceTvshowID != 0 {
 			q.HintID = int(tvshow_meta.ForceTvshowID)
 		}
+
+		if tvshow_meta.ForceTvshowDB != "" {
+			db_name = tvshow_meta.ForceTvshowDB
+		}
+	}
+	meta_db, err := s.open_db(db_name)
+	if err != nil {
+		return err
 	}
 
-	show, err := s.meta_db.AskTvshow(q)
+	show, err := meta_db.AskTvshow(q)
 	if err != nil {
 		fmt.Println(err)
 		return err
@@ -156,8 +166,12 @@ func (s *Scraper) scrape_tvshow_directory(path string, name string) error {
 	if show == nil {
 		return nil
 	}
-
-	show_id, err = strconv.Atoi(nfo.GetDefault(show.Tvshow.Uniqueids).Text)
+	// hack: avoid IMDB prefix
+	default_id := nfo.GetDefault(show.Tvshow.Uniqueids).Text
+	if strings.HasPrefix(default_id, "tt") {
+		default_id = default_id[2:]
+	}
+	show_id, err = strconv.Atoi(default_id)
 	if err != nil {
 		panic(err)
 	}
@@ -200,7 +214,7 @@ func (s *Scraper) scrape_tvshow_directory(path string, name string) error {
 			if season_folder_regex.MatchString(ent.Name()) {
 				season, err := strconv.ParseInt(ent.Name(), 10, 64)
 				if err == nil {
-					if err = s.scrape_tvshow_season_directory(show_id, int(season), filepath.Join(path, ent.Name())); err != nil {
+					if err = s.scrape_tvshow_season_directory(meta_db, show_id, int(season), filepath.Join(path, ent.Name())); err != nil {
 						return err
 					}
 				}
@@ -234,6 +248,7 @@ func (s *Scraper) scrape_tvshow_source(source string) {
 
 type ScrapeTVShowParams struct {
 	TMDB_API_Key string
+	OMDB_API_Key string
 	TVShowName   string
 }
 
@@ -249,10 +264,18 @@ func ScrapeTVShow(params *ScrapeTVShowParams) (err error) {
 	}
 
 	var s Scraper
-	s.meta_db, err = meta.NewDatabaseTMDB(params.TMDB_API_Key, "")
+	var tmdb meta.Database
+	var imdb meta.Database
+	tmdb, err = meta.NewDatabaseTMDB(params.TMDB_API_Key, "")
 	if err != nil {
 		return
 	}
+	s.databases = append(s.databases, tmdb)
+	imdb, err = meta.NewDatabaseIMDB(params.OMDB_API_Key)
+	if err != nil {
+		return
+	}
+	s.databases = append(s.databases, imdb)
 	err = s.scrape_tvshow_directory(params.TVShowName, filepath.Base(params.TVShowName))
 	return
 }

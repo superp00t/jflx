@@ -57,6 +57,9 @@ func (s *Scraper) scrape_movie_directory(path string, info fs.FileInfo) error {
 		}
 	}
 
+	// legacy: we prefer to use TheMovieDB for everything
+	db_name := "tmdb"
+
 	q := &meta.ShowQuestion{
 		Name: matches[1],
 		Year: int(i),
@@ -72,9 +75,18 @@ func (s *Scraper) scrape_movie_directory(path string, info fs.FileInfo) error {
 		if movie_meta.ForceMovieID != 0 {
 			q.HintID = int(movie_meta.ForceMovieID)
 		}
+
+		if movie_meta.ForceMovieDB != "" {
+			db_name = movie_meta.ForceMovieDB
+		}
 	}
 
-	movi, err := s.meta_db.AskMovie(q)
+	meta_db, err := s.open_db(db_name)
+	if err != nil {
+		return err
+	}
+
+	movi, err := meta_db.AskMovie(q)
 	if err != nil {
 		fmt.Println(err)
 		return err
@@ -140,7 +152,9 @@ func (s *Scraper) scrape_movie_source(source string) {
 
 type ScrapeMovieParams struct {
 	TMDB_API_Key string
-	MovieName    string
+	OMDB_API_Key string
+
+	MovieName string
 }
 
 func ScrapeMovie(params *ScrapeMovieParams) (err error) {
@@ -155,10 +169,18 @@ func ScrapeMovie(params *ScrapeMovieParams) (err error) {
 	}
 
 	var s Scraper
-	s.meta_db, err = meta.NewDatabaseTMDB(params.TMDB_API_Key, "")
+	var tmdb meta.Database
+	var imdb meta.Database
+	tmdb, err = meta.NewDatabaseTMDB(params.TMDB_API_Key, "")
 	if err != nil {
 		return
 	}
+	s.databases = append(s.databases, tmdb)
+	imdb, err = meta.NewDatabaseIMDB(params.OMDB_API_Key)
+	if err != nil {
+		return
+	}
+	s.databases = append(s.databases, imdb)
 	err = s.scrape_movie_directory(params.MovieName, fi)
 	return
 }

@@ -15,3 +15,7 @@ func NewDatabaseTMDB(key, userAgent string) (t *DatabaseTMDB, err error) {
 	t.Client, err = tmdb.Init(key)
 	return
 }
+
+func (t *DatabaseTMDB) Name() string {
+	return "tmdb"
+}

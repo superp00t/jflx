@@ -15,7 +15,8 @@ var ScrapeLibrary = cobra.Command{
 
 func init() {
 	f := ScrapeLibrary.Flags()
-	f.StringP("tmdb-api-key", "k", "", "the TMDB API key")
+	f.StringP("tmdb-api-key", "t", "", "the TMDB API key")
+	f.StringP("omdb-api-key", "o", "", "the OMDB API key")
 	f.StringP("config", "c", "server.conf", "the server config")
 }
 
@@ -24,6 +25,11 @@ func run_scrape_library(c *cobra.Command, args []string) {
 	var sp scraper.ScrapeLibraryParams
 	var err error
 	sp.TMDB_API_Key, err = f.GetString("tmdb-api-key")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	sp.OMDB_API_Key, err = f.GetString("omdb-api-key")
 	if err != nil {
 		fmt.Println(err)
 		return

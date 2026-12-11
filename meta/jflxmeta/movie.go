@@ -6,8 +6,9 @@ import (
 )
 
 type Movie struct {
-	DoNotOverwrite bool  `json:"do_not_overwrite"`
-	ForceMovieID   int64 `json:"force_movie_ID"`
+	DoNotOverwrite bool   `json:"do_not_overwrite"`
+	ForceMovieID   int64  `json:"force_movie_ID"`
+	ForceMovieDB   string `json:"force_movie_DB,omitempty"`
 }
 
 func ReadMovie(path string) (m *Movie, err error) {
