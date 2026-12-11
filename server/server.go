@@ -93,7 +93,12 @@ func (s *Server) handle_get_list_volumes(rw http.ResponseWriter, r *http.Request
 }
 
 func (s *Server) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
-	log.Println(r.Header.Get("Referer"), fmt.Sprintf("HTTP/%d.%d", r.ProtoMajor, r.ProtoMinor), r.RemoteAddr, r.Method, r.URL.Path)
+	user := "<unidentified>"
+	username, _, ok := r.BasicAuth()
+	if ok {
+		user = username
+	}
+	log.Println(user, r.Header.Get("Referer"), fmt.Sprintf("HTTP/%d.%d", r.ProtoMajor, r.ProtoMinor), r.RemoteAddr, r.Method, r.URL.Path)
 	s.serve_mux.ServeHTTP(rw, r)
 }
 
